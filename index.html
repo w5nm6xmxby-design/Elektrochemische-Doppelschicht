@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Elektrochemische Doppelschicht</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f8fafc; 
+            -webkit-touch-callout: none; /* Verhindert das Kontextmenü bei langem Drücken (iOS) */
+            -webkit-user-select: none;   /* Verhindert die Textmarkierung (Safari/iOS) */
+            user-select: none;           /* Verhindert die Textmarkierung (Standard) */
+            -webkit-tap-highlight-color: transparent; /* Entfernt das graue Flackern beim Tippen */
+        }
+        canvas { display: block; border-radius: 0.5rem; background-color: #ffffff; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+        
+        /* iPad Optimierung: Größerer Touch-Bereich für den Slider */
+        .slider-thumb::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 32px; height: 32px; border-radius: 50%; background: #3b82f6; cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        .slider-thumb::-moz-range-thumb {
+            width: 32px; height: 32px; border-radius: 50%; background: #3b82f6; cursor: pointer; border: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        /* Sanftes seitliches Wischen (Touch Panning) für die Tabelle auf iOS */
+        .ios-scroll { 
+            -webkit-overflow-scrolling: touch; 
+            overscroll-behavior-x: contain; /* Verhindert versehentliches Zurückwischen (Browser-History) beim Scrollen der Tabelle */
+        }
+    </style>
+</head>
+<body class="text-slate-800 p-3 md:p-6 lg:p-8">
+
+    <!-- Pop-Up Modal für die Aufgaben (10s Timer) -->
+    <div id="taskModal" class="fixed inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full p-6 md:p-8 transform transition-transform">
+            <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mb-4 border-b border-slate-200 pb-3 flex items-center">
+                <span class="bg-blue-100 text-blue-800 text-sm px-3 py-1 rounded-full mr-3 uppercase tracking-wide">Arbeitsauftrag</span>
+                Bitte zuerst lesen
+            </h2>
+            <div class="bg-slate-50 p-4 md:p-6 rounded-xl mb-6 border border-slate-200">
+                <ol class="list-decimal list-outside ml-5 text-sm md:text-base text-slate-700 space-y-4">
+                    <li><strong>Beschreibe</strong> die in der Simulation dargestellten Vorgänge an der Phasengrenze. Führe dies einmal für ein unedles Metall (z. B. Zink oder Magnesium) und einmal für ein edles Metall (z. B. Silber) durch.</li>
+                    <li><strong>Benenne</strong> die in der Simulation dargestellten Teilchenarten und ordne ihnen ihre jeweilige Rolle bei der Entstehung der elektrochemischen Doppelschicht zu.</li>
+                    <li><strong>Begründe</strong> anhand deiner Beobachtungen und unter Einbezug des Begriffs „Lösungsdruck“, warum bei unedlen Metallen ein negatives elektrisches Potenzial entsteht, während bei sehr edlen Metallen kein nennenswertes Potenzial messbar ist.</li>
+                    <li>In der Abbildung zur Redoxreihe der Metalle (unten) ist Quecksilber (Hg) abgebildet. <strong>Ordne</strong> Quecksilber theoretisch bezüglich der Stärke und Polung seiner elektrochemischen Doppelschicht ein, wenn es in eine Quecksilbersalzlösung taucht.</li>
+                </ol>
+            </div>
+            <div class="flex justify-end mt-4">
+                <button id="modalBtn" disabled class="bg-blue-600 text-white font-bold py-3 px-8 rounded-xl opacity-50 cursor-not-allowed transition-all duration-300 w-full md:w-auto">
+                    Weiter (10s)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto space-y-6">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-900 mb-2">Die Elektrochemische Doppelschicht</h1>
+            <p class="text-slate-600 max-w-2xl mx-auto">Interaktive Simulation zur Entstehung des Potenzials an der Phasengrenze zwischen Metall und seiner Salzlösung (statisches Modell).</p>
+        </header>
+
+        <!-- Aufgaben über der Simulation platziert -->
+        <div class="bg-white p-5 md:p-6 rounded-xl shadow-sm border border-blue-200 border-l-4 border-l-blue-500 mb-6">
+            <h3 class="font-bold text-slate-800 mb-3 text-lg flex items-center">
+                <svg class="w-5 h-5 mr-2 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                Aufgaben
+            </h3>
+            <ol class="list-decimal list-outside ml-5 text-sm md:text-base text-slate-700 space-y-3">
+                <li><strong>Beschreibe</strong> die in der Simulation dargestellten Vorgänge an der Phasengrenze. Führe dies einmal für ein unedles Metall (z. B. Zink) und einmal für ein edles Metall (z. B. Silber) durch.</li>
+                <li><strong>Benenne</strong> die in der Simulation dargestellten Teilchenarten und ordne ihnen ihre jeweilige Rolle bei der Entstehung der elektrochemischen Doppelschicht zu.</li>
+                <li><strong>Begründe</strong> anhand deiner Beobachtungen und unter Einbezug des Begriffs „Lösungsdruck“, warum bei unedlen Metallen ein negatives elektrisches Potenzial entsteht, während bei sehr edlen Metallen kein nennenswertes Potenzial messbar ist.</li>
+                <li>In der Abbildung zur Redoxreihe der Metalle (unten) ist Quecksilber (Hg) abgebildet. <strong>Ordne</strong> Quecksilber theoretisch bezüglich der Stärke und Polung seiner elektrochemischen Doppelschicht ein, wenn es in eine Quecksilbersalzlösung taucht.</li>
+            </ol>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Linke Spalte: Simulation -->
+            <div class="lg:col-span-2 space-y-4">
+                
+                <!-- Info Banner Aktuelles System -->
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-wrap justify-between items-center">
+                    <div>
+                        <span class="block text-xs text-indigo-500 font-bold uppercase tracking-wider">Ausgewähltes System</span>
+                        <div class="text-lg font-semibold text-indigo-900 mt-1">
+                            Elektrode: <span id="infoElement" class="font-bold">Zink (Zn)</span>
+                        </div>
+                        <div class="text-sm text-indigo-700">
+                            Lösung: <span id="infoSalt">Zinksulfat</span> (<span id="infoIons">Zn²⁺, SO₄²⁻</span>)
+                        </div>
+                    </div>
+                    <div class="text-right mt-2 sm:mt-0">
+                        <span class="block text-xs text-indigo-500 font-bold uppercase tracking-wider">Theoretisches Standardpotenzial</span>
+                        <div class="text-2xl font-bold text-indigo-900">
+                            E° = <span id="infoE0">-0.76 V</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <div class="flex flex-col mb-4 gap-2">
+                        <span class="font-semibold text-slate-700">Teilchensimulation</span>
+                        <div class="flex flex-wrap items-center gap-2 md:gap-4 text-xs">
+                            <span class="flex items-center"><div class="w-4 h-4 bg-blue-500 rounded-full mr-1 text-white text-[10px] flex items-center justify-center font-bold">-</div> Elektron (im Metall)</span>
+                            <span class="flex items-center"><div class="w-4 h-4 bg-gray-300 border border-gray-500 rounded-full mr-1 text-gray-800 text-[9px] flex items-center justify-center font-bold" id="legAtom">Zn</div> Metall-Atom</span>
+                            <span class="flex items-center"><div class="w-4 h-4 bg-blue-200 border border-blue-400 rounded-full mr-1 text-blue-800 text-[9px] flex items-center justify-center font-bold" id="legIon">Zn²⁺</div> Kation (Lösung)</span>
+                            <span class="flex items-center">
+                                <div class="relative w-4 h-4 mr-1">
+                                    <div class="absolute inset-0 m-auto w-2.5 h-2.5 bg-red-500 rounded-full"></div>
+                                    <div class="absolute top-0 left-0 w-2 h-2 bg-white rounded-full border border-gray-200"></div>
+                                    <div class="absolute top-0 right-0 w-2 h-2 bg-white rounded-full border border-gray-200"></div>
+                                </div> 
+                                Wasser
+                            </span>
+                        </div>
+                        <div class="text-xs text-slate-500 italic mt-1">
+                            * Hinweis: Die negativ geladenen Anionen des Salzes befinden sich ebenfalls in der Lösung, werden hier jedoch zur besseren Übersichtlichkeit nicht dargestellt.
+                        </div>
+                    </div>
+                    
+                    <!-- Main Simulation Canvas -->
+                    <canvas id="simCanvas" width="800" height="380" class="w-full h-auto border border-slate-200"></canvas>
+                    
+                    <div class="mt-4">
+                        <span class="font-semibold text-slate-700 text-sm">Verlauf des elektrischen Potenzials (E)</span>
+                        <!-- Potential Graph Canvas -->
+                        <canvas id="graphCanvas" width="800" height="120" class="w-full h-auto mt-1 border border-slate-200"></canvas>
+                    </div>
+                </div>
+
+                <!-- Steuerungen -->
+                <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-lg mb-6">Steuerung</h3>
+                    <div class="mb-6">
+                        <label for="metalSlider" class="block text-base font-medium text-slate-700 mb-6">
+                            Wähle das Metall:
+                        </label>
+                        <div class="relative flex items-center">
+                            <span class="text-sm text-slate-500 absolute -top-7 left-0">Unedel</span>
+                            <span class="text-sm text-slate-500 absolute -top-7 right-0">Edel</span>
+                            
+                            <input type="range" id="metalSlider" min="0" max="4" step="1" value="1" class="w-full h-3 bg-gradient-to-r from-blue-400 to-red-400 rounded-lg appearance-none cursor-pointer slider-thumb">
+                        </div>
+                        <div class="flex justify-between text-sm text-slate-600 mt-4 font-bold px-1">
+                            <span>Mg</span>
+                            <span>Zn</span>
+                            <span>Fe</span>
+                            <span>Cu</span>
+                            <span>Ag</span>
+                        </div>
+                    </div>
+                    <button id="resetBtn" class="mt-4 px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-semibold transition-colors text-base w-full md:w-auto shadow-sm active:bg-slate-300">
+                        Simulation neu starten
+                    </button>
+                </div>
+            </div>
+
+            <!-- Rechte Spalte: Info -->
+            <div class="space-y-6">
+                
+                <!-- Infobox -->
+                <div class="bg-blue-50 p-6 rounded-xl border border-blue-100">
+                    <h3 class="font-bold text-blue-900 mb-3 text-lg">Hintergrundwissen</h3>
+                    <p class="text-sm text-blue-800 mb-3 leading-relaxed">
+                        Taucht ein Metall in Wasser oder seine eigene Salzlösung ein, treten die Metallatome mit den polaren Wassermolekülen in Wechselwirkung. 
+                    </p>
+                    <p class="text-sm text-blue-800 mb-3 leading-relaxed">
+                        Besitzt das Metall einen hohen <strong>Lösungsdruck</strong> (unedle Metalle), gehen neutrale Metallatome unter Abgabe von Elektronen als positiv geladene Kationen verstärkt in Lösung. <strong>Die Elektronen bleiben im Metallgitter zurück.</strong>
+                    </p>
+                    <p class="text-sm text-blue-800 mb-3 leading-relaxed">
+                        Besitzt das Metall einen sehr geringen Lösungsdruck (edle Metalle), halten sich Lösungs- und Abscheidungsprozesse von Beginn an nahezu die Waage. Es baut sich praktisch kein Ladungsüberschuss und damit kein messbares Potenzial auf.
+                    </p>
+                    <p class="text-sm text-blue-800 font-semibold">
+                        Bei unedlen Metallen entsteht durch den dominierenden Lösungsdruck und die verbleibenden Elektronen eine elektrochemische Doppelschicht und ein messbares elektrisches Potenzial, bis sich auch hier ein dynamisches Gleichgewicht einstellt.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+        
+        <!-- Redoxreihe Visualisierung -->
+        <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-slate-200 mt-8">
+            <h3 class="font-bold text-slate-800 mb-4 text-center md:text-left text-lg">Redoxreihe der Metalle</h3>
+            <div class="overflow-x-auto ios-scroll pb-2">
+                <div class="min-w-[700px]">
+                    
+                    <!-- Pfeile für Oxidation (oben) -->
+                    <div class="flex justify-between text-xs text-blue-600 mb-2 font-bold px-2">
+                        <span class="flex items-center"><span class="text-lg mr-1">←</span> Oxidation nimmt zu</span>
+                        <span class="flex items-center">Oxidation nimmt ab <span class="text-lg ml-1">→</span></span>
+                    </div>
+
+                    <div class="border border-slate-300">
+                        <!-- Top Row: Atoms -->
+                        <div class="flex text-center text-sm font-semibold bg-slate-50 border-b border-slate-300">
+                            <div class="flex-1 py-2 border-r border-slate-300">Li</div>
+                            <div class="flex-1 py-2 border-r border-slate-300">Ca</div>
+                            <div class="flex-1 py-2 border-r border-slate-300">Na</div>
+                            <div class="flex-1 py-2 border-r border-slate-300">Mg</div>
+                            <div class="flex-1 py-2 border-r border-slate-300">Al</div>
+                            <div class="flex-1 py-2 border-r border-slate-300 bg-blue-50">Zn</div>
+                            <div class="flex-1 py-2 border-r border-slate-300 bg-blue-50">Fe</div>
+                            <div class="flex-1 py-2 border-r border-slate-300">Pb</div>
+                            <div class="flex-1 py-2 border-r border-slate-300 bg-red-50">Cu</div>
+                            <div class="flex-1 py-2 border-r border-slate-300 bg-red-50">Ag</div>
+                            <div class="flex-1 py-2 border-r border-slate-300">Hg</div>
+                            <div class="flex-1 py-2">Au</div>
+                        </div>
+                        
+                        <!-- Gradient Block representation -->
+                        <div class="relative h-12 w-full bg-[#3b82f6]">
+                            <!-- CSS Polygon for the diagonal split -->
+                            <div class="absolute inset-0 bg-[#ef4444]" style="clip-path: polygon(0 100%, 100% 0, 100% 100%);"></div>
+                        </div>
+
+                        <!-- Bottom Row: Ions -->
+                        <div class="flex text-center text-sm font-medium bg-slate-50 border-t border-slate-300">
+                            <div class="flex-1 py-2 border-r border-slate-300">Li⁺</div>
+                            <div class="flex-1 py-2 border-r border-slate-300">Ca²⁺</div>
+                            <div class="flex-1 py-2 border-r border-slate-300">Na⁺</div>
+                            <div class="flex-1 py-2 border-r border-slate-300">Mg²⁺</div>
+                            <div class="flex-1 py-2 border-r border-slate-300">Al³⁺</div>
+                            <div class="flex-1 py-2 border-r border-slate-300 bg-blue-50">Zn²⁺</div>
+                            <div class="flex-1 py-2 border-r border-slate-300 bg-blue-50">Fe²⁺</div>
+                            <div class="flex-1 py-2 border-r border-slate-300">Pb²⁺</div>
+                            <div class="flex-1 py-2 border-r border-slate-300 bg-red-50">Cu²⁺</div>
+                            <div class="flex-1 py-2 border-r border-slate-300 bg-red-50">Ag⁺</div>
+                            <div class="flex-1 py-2 border-r border-slate-300">Hg²⁺</div>
+                            <div class="flex-1 py-2">Au³⁺</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Pfeile für Reduktion (unten) -->
+                    <div class="flex justify-between text-xs text-red-600 mt-2 font-bold px-2">
+                        <span class="flex items-center"><span class="text-lg mr-1">←</span> Reduktion nimmt ab</span>
+                        <span class="flex items-center">Reduktion nimmt zu <span class="text-lg ml-1">→</span></span>
+                    </div>
+
+                    <!-- Vorhandene Beschriftung edel/unedel -->
+                    <div class="flex justify-between text-xs text-slate-500 mt-2 font-medium px-2">
+                        <span class="flex items-center"><span class="text-lg mr-1">←</span> unedle Metalle</span>
+                        <span class="flex items-center">edle Metalle <span class="text-lg ml-1">→</span></span>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Modal Logic
+        const taskModal = document.getElementById('taskModal');
+        const modalBtn = document.getElementById('modalBtn');
+        let countdown = 10;
+
+        const timer = setInterval(() => {
+            countdown--;
+            if (countdown > 0) {
+                modalBtn.innerText = `Weiter (${countdown}s)`;
+            } else {
+                clearInterval(timer);
+                modalBtn.innerText = 'Weiter zur Simulation';
+                modalBtn.disabled = false;
+                modalBtn.classList.remove('opacity-50', 'cursor-not-allowed', 'bg-blue-600');
+                modalBtn.classList.add('bg-green-600', 'hover:bg-green-700', 'shadow-lg');
+            }
+        }, 1000);
+
+        modalBtn.addEventListener('click', () => {
+            taskModal.classList.add('opacity-0');
+            setTimeout(() => {
+                taskModal.style.display = 'none';
+            }, 300); 
+        });
+
+
+        // Canvas & Simulation Logic
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const graphCanvas = document.getElementById('graphCanvas');
+        const graphCtx = graphCanvas.getContext('2d');
+        
+        const slider = document.getElementById('metalSlider');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // Metal Definitions
+        const metals = [
+            { id: 0, name: "Magnesium", sym: "Mg", ionSym: "Mg²⁺", anion: "SO₄²⁻", salt: "Magnesiumsulfat", e0: -2.37, color: "#d1d5db", valency: 2 },
+            { id: 1, name: "Zink", sym: "Zn", ionSym: "Zn²⁺", anion: "SO₄²⁻", salt: "Zinksulfat", e0: -0.76, color: "#9ca3af", valency: 2 },
+            { id: 2, name: "Eisen", sym: "Fe", ionSym: "Fe²⁺", anion: "SO₄²⁻", salt: "Eisensulfat", e0: -0.44, color: "#78716c", valency: 2 },
+            { id: 3, name: "Kupfer", sym: "Cu", ionSym: "Cu²⁺", anion: "SO₄²⁻", salt: "Kupfersulfat", e0: 0.34, color: "#b45309", valency: 2 },
+            { id: 4, name: "Silber", sym: "Ag", ionSym: "Ag⁺", anion: "NO₃⁻", salt: "Silbernitrat", e0: 0.80, color: "#e2e8f0", valency: 1 }
+        ];
+
+        let currentMetal = metals[1]; // Default Zinc
+
+        // UI Elements
+        const infoElement = document.getElementById('infoElement');
+        const infoSalt = document.getElementById('infoSalt');
+        const infoIons = document.getElementById('infoIons');
+        const infoE0 = document.getElementById('infoE0');
+        const legAtom = document.getElementById('legAtom');
+        const legIon = document.getElementById('legIon');
+
+        // Simulation parameters
+        const METAL_WIDTH = 150;
+        const SOLUTION_START = METAL_WIDTH;
+        let particles = [];
+        let surfaceAtoms = [];
+        let innerAtoms = [];
+        
+        // Physical state
+        let metalCharge = 0; // Net charge of the metal
+        let smoothedCharge = 0; 
+        let time = 0;
+
+        function updateUI() {
+            currentMetal = metals[slider.value];
+            
+            infoElement.innerText = `${currentMetal.name} (${currentMetal.sym})`;
+            infoSalt.innerText = currentMetal.salt;
+            infoIons.innerText = `${currentMetal.ionSym}, ${currentMetal.anion}`;
+            
+            let sign = currentMetal.e0 > 0 ? "+" : "";
+            infoE0.innerText = `${sign}${currentMetal.e0.toFixed(2)} V`;
+            
+            legAtom.innerText = currentMetal.sym;
+            legIon.innerText = currentMetal.ionSym; 
+        }
+
+        slider.addEventListener('input', () => {
+            updateUI();
+            initSim();
+        });
+
+        class SurfaceAtom {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.hasIon = true; 
+                this.outerAtom = null; // Speichert das Atom, das in Richtung Lösung davor liegt
+            }
+            draw() {
+                if (this.hasIon) {
+                    drawIon(this.x, this.y, true); 
+                } else {
+                    // Lücke im Gitter
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 14, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.05)'; 
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+                    ctx.setLineDash([3, 3]);
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            }
+        }
+
+        class IonParticle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 2;
+                this.vy = (Math.random() - 0.5) * 2;
+                this.isDepositing = false;
+            }
+
+            update() {
+                this.vx += (Math.random() - 0.5) * 0.5;
+                this.vy += (Math.random() - 0.5) * 0.5;
+
+                let eField = metalCharge * 0.05; 
+                this.vx += eField * 0.01;
+
+                this.vx *= 0.9;
+                this.vy *= 0.9;
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Bounds
+                if (this.y < 15) { this.y = 15; this.vy *= -1; }
+                if (this.y > canvas.height - 15) { this.y = canvas.height - 15; this.vy *= -1; }
+                if (this.x > canvas.width - 20) { this.x = canvas.width - 20; this.vx *= -1; }
+                
+                // Keep strictly in solution if not depositing
+                if (this.x < SOLUTION_START + 15 && !this.isDepositing) { 
+                    this.x = SOLUTION_START + 15; 
+                    this.vx = Math.abs(this.vx); 
+                }
+
+                // Dynamisches Gleichgewicht: Kinetik der Rückreaktion (Abscheidung)
+                if (this.x < SOLUTION_START + 45 && !this.isDepositing) {
+                    let vSim = metalCharge * 0.05;
+                    let targetE = currentMetal.e0 < 0 ? currentMetal.e0 : 0;
+                    let deltaE = vSim - targetE; 
+                    
+                    let baseRate = 0.015;
+                    if (currentMetal.sym === 'Cu') baseRate = 0.006; // selten, aber etwas mehr als Silber
+                    if (currentMetal.sym === 'Ag') baseRate = 0.0001; // fast gar nicht
+
+                    // Wahrscheinlichkeit für Rückabscheidung (erhöht sich, wenn Metall sehr negativ wird)
+                    let probDeposit = Math.max(0.00001, baseRate - deltaE * 0.02);
+
+                    if (Math.random() < probDeposit) {
+                        let emptySpots = surfaceAtoms.filter(a => !a.hasIon);
+                        if (emptySpots.length > 0) {
+                            emptySpots.sort((a, b) => {
+                                let yDiffA = Math.abs(a.y - this.y);
+                                let yDiffB = Math.abs(b.y - this.y);
+                                if (Math.abs(yDiffA - yDiffB) < 1) { // Selbe Reihe
+                                    return a.x - b.x; // Innere Lücken zuerst auffüllen (kleineres x = weiter innen)
+                                }
+                                return yDiffA - yDiffB; // Ansonsten die nächste freie Reihe wählen
+                            });
+                            let spot = emptySpots[0];
+                            spot.hasIon = true;
+                            
+                            metalCharge += currentMetal.valency; // Baut die negative Ladung wieder ab
+                            this.isDepositing = true;
+                        }
+                    }
+                }
+            }
+
+            draw() {
+                drawIon(this.x, this.y, false);
+            }
+        }
+
+        function drawWater(x, y, alpha, rotation = 0) {
+            ctx.globalAlpha = alpha;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rotation);
+            
+            ctx.beginPath(); 
+            ctx.arc(0, 0, 5.5, 0, Math.PI * 2); 
+            ctx.fillStyle = '#ef4444'; 
+            ctx.fill();
+            
+            ctx.beginPath(); 
+            ctx.arc(4.5, 4, 2.5, 0, Math.PI * 2); 
+            ctx.arc(4.5, -4, 2.5, 0, Math.PI * 2); 
+            ctx.fillStyle = 'white'; 
+            ctx.fill();
+            
+            ctx.restore();
+            ctx.globalAlpha = 1.0;
+        }
+
+        function drawIon(x, y, inMetal) {
+            if (!inMetal) {
+                const waterCount = 6; 
+                for (let i = 0; i < waterCount; i++) {
+                    let angle = (i * Math.PI * 2) / waterCount + time * 0.01;
+                    let distance = 19; 
+                    let wx = x + Math.cos(angle) * distance;
+                    let wy = y + Math.sin(angle) * distance;
+                    
+                    drawWater(wx, wy, 1.0, angle);
+                }
+            }
+
+            ctx.beginPath();
+            ctx.arc(x, y, 14, 0, Math.PI * 2); 
+            ctx.fillStyle = inMetal ? currentMetal.color : '#bfdbfe'; 
+            ctx.fill();
+            ctx.strokeStyle = inMetal ? '#475569' : '#3b82f6';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = inMetal ? '#1e293b' : '#1e40af';
+            ctx.font = 'bold 11px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(inMetal ? currentMetal.sym : currentMetal.ionSym, x, y);
+        }
+
+        function drawBackground() {
+            ctx.fillStyle = currentMetal.color;
+            ctx.globalAlpha = 0.5;
+            ctx.fillRect(0, 0, METAL_WIDTH, canvas.height);
+            ctx.globalAlpha = 1.0;
+            
+            ctx.beginPath();
+            ctx.moveTo(METAL_WIDTH, 0);
+            ctx.lineTo(METAL_WIDTH, canvas.height);
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(METAL_WIDTH, 0, canvas.width - METAL_WIDTH, canvas.height);
+
+            for(let i=0; i<60; i++) {
+                let bx = METAL_WIDTH + 20 + (Math.sin(i*123 + time*0.005) * 0.5 + 0.5) * (canvas.width - METAL_WIDTH - 40);
+                let by = (Math.cos(i*321 + time*0.005) * 0.5 + 0.5) * canvas.height;
+                let rot = (i * 77 + time * 0.01) % (Math.PI * 2); 
+                drawWater(bx, by, 0.2, rot);
+            }
+        }
+
+        function drawChargeIndicators() {
+            let displayCharge = smoothedCharge; 
+            let visualCount = Math.min(Math.abs(Math.round(displayCharge)), 50); 
+            let isPositive = displayCharge > 0;
+            
+            for (let i = 0; i < visualCount; i++) {
+                let col = Math.floor(i / 11);
+                let row = i % 11;
+                let ex = METAL_WIDTH - 10 - (col * 14);
+                let ey = 30 + (row * 28);
+                
+                ctx.beginPath();
+                ctx.arc(ex, ey, 7, 0, Math.PI * 2);
+                ctx.fillStyle = isPositive ? '#ef4444' : '#3b82f6';
+                ctx.fill();
+                ctx.strokeStyle = isPositive ? '#b91c1c' : '#1e3a8a';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(isPositive ? '+' : '-', ex, ey);
+            }
+        }
+
+        function initSim() {
+            particles = [];
+            surfaceAtoms = [];
+            innerAtoms = [];
+            metalCharge = 0; 
+            smoothedCharge = 0;
+
+            // 2-schichtiges Oberflächengitter
+            for (let y = 20; y < canvas.height - 15; y += 28) {
+                // Äußere Schicht (Alle Metalle starten mit einem voll besetzten Gitter)
+                let atom1 = new SurfaceAtom(METAL_WIDTH - 15, y);
+                atom1.hasIon = true; 
+                surfaceAtoms.push(atom1);
+
+                // Innere Schicht
+                let atom2 = new SurfaceAtom(METAL_WIDTH - 43, y);
+                atom2.hasIon = true; 
+                atom2.outerAtom = atom1; // Verknüpfung: atom1 verdeckt atom2 vor der Lösung
+                surfaceAtoms.push(atom2);
+
+                // Dekorative innere Atome für die optische Tiefe
+                for(let col = 3; col <= 4; col++) {
+                    innerAtoms.push({x: METAL_WIDTH + 13 - col * 28, y: y});
+                }
+            }
+
+            let initialIons = currentMetal.e0 > 0 ? 15 : 6; 
+            for(let i=0; i<initialIons; i++) {
+                particles.push(new IonParticle(SOLUTION_START + 50 + Math.random()*300, Math.random()*canvas.height));
+            }
+        }
+
+        function drawPotentialGraph() {
+            graphCtx.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
+            
+            let yZero = graphCanvas.height / 2; 
+            let vScale = 22; 
+
+            graphCtx.strokeStyle = '#e2e8f0';
+            graphCtx.lineWidth = 1;
+            graphCtx.fillStyle = '#94a3b8';
+            graphCtx.font = '12px Arial';
+            graphCtx.textAlign = 'left';
+
+            for(let v = -2; v <= 1; v++) {
+                let y = yZero - (v * vScale);
+                graphCtx.beginPath();
+                graphCtx.moveTo(0, y);
+                graphCtx.lineTo(graphCanvas.width, y);
+                graphCtx.stroke();
+                if(v !== 0) graphCtx.fillText(v + ' V', 5, y - 4);
+            }
+            
+            graphCtx.strokeStyle = '#cbd5e1';
+            graphCtx.lineWidth = 2;
+            graphCtx.beginPath(); graphCtx.moveTo(0, yZero); graphCtx.lineTo(graphCanvas.width, yZero); graphCtx.stroke();
+            graphCtx.fillStyle = '#64748b'; graphCtx.fillText('0 V (Lösung)', 5, yZero - 6);
+
+            smoothedCharge = (smoothedCharge * 0.95) + (metalCharge * 0.05);
+            let currentV = smoothedCharge * 0.05; 
+            let actualPotY = yZero - (currentV * vScale);
+
+            let targetPotY = yZero - (currentMetal.e0 * vScale);
+            graphCtx.beginPath();
+            graphCtx.setLineDash([4, 4]);
+            graphCtx.strokeStyle = '#f87171';
+            graphCtx.moveTo(0, targetPotY);
+            graphCtx.lineTo(METAL_WIDTH, targetPotY);
+            graphCtx.stroke();
+            graphCtx.setLineDash([]);
+            graphCtx.fillStyle = '#ef4444';
+            graphCtx.fillText('E°', METAL_WIDTH - 20, targetPotY - 4);
+
+            graphCtx.beginPath();
+            graphCtx.strokeStyle = '#2563eb'; 
+            graphCtx.lineWidth = 3;
+
+            if(actualPotY < 10) actualPotY = 10;
+            if(actualPotY > graphCanvas.height - 10) actualPotY = graphCanvas.height - 10;
+
+            graphCtx.moveTo(0, actualPotY);
+            graphCtx.lineTo(METAL_WIDTH, actualPotY);
+
+            let doubleLayerEnd = METAL_WIDTH + 100;
+            
+            graphCtx.bezierCurveTo(
+                METAL_WIDTH + 40, actualPotY, 
+                doubleLayerEnd - 40, yZero, 
+                doubleLayerEnd, yZero
+            );
+
+            graphCtx.lineTo(graphCanvas.width, yZero);
+            graphCtx.stroke();
+
+            graphCtx.fillStyle = '#1e3a8a';
+            graphCtx.font = 'bold 14px Arial';
+            graphCtx.fillText(`E(sim) ≈ ${currentV.toFixed(2)} V`, 10, graphCanvas.height - 10);
+            
+            graphCtx.beginPath();
+            graphCtx.setLineDash([2, 4]);
+            graphCtx.strokeStyle = '#94a3b8';
+            graphCtx.moveTo(METAL_WIDTH, 0);
+            graphCtx.lineTo(METAL_WIDTH, graphCanvas.height);
+            graphCtx.stroke();
+            graphCtx.setLineDash([]);
+        }
+
+        function update() {
+            time++;
+
+            // Lösungs-Kinetik für dynamisches Gleichgewicht
+            let vSim = metalCharge * 0.05;
+            // Edle Metalle streben (in dieser didaktischen Variante) die 0V Marke an, unedle ihr E°
+            let targetE = currentMetal.e0 < 0 ? currentMetal.e0 : 0;
+            let deltaE = vSim - targetE; 
+            
+            let rateMultiplier = currentMetal.sym === 'Mg' ? 0.08 : 0.02;
+            let baseRate = 0.015;
+            if (currentMetal.sym === 'Cu') baseRate = 0.006; // selten, aber etwas mehr als Silber
+            if (currentMetal.sym === 'Ag') baseRate = 0.0001; // fast gar nicht
+            
+            // Wahrscheinlichkeit für Auflösung
+            let probDissolve = Math.max(0.00001, baseRate + deltaE * rateMultiplier);
+
+            surfaceAtoms.forEach(atom => {
+                if (atom.hasIon) {
+                    // NEU: Ein Atom kann sich nur lösen, wenn es direkt an der Phasengrenze ist 
+                    // (also kein anderes Atom davor den Weg versperrt)
+                    if (atom.outerAtom && atom.outerAtom.hasIon) return;
+
+                    if (Math.random() < probDissolve) {
+                        atom.hasIon = false;
+                        metalCharge -= currentMetal.valency; // Hinterlässt je nach Valenz Elektronen
+                        particles.push(new IonParticle(atom.x + 20, atom.y));
+                    }
+                }
+            });
+
+            particles.forEach(p => p.update());
+            
+            // Bereinigen nach Abscheidung
+            particles = particles.filter(p => !p.isDepositing);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawBackground();
+            
+            innerAtoms.forEach(atomPos => {
+                drawIon(atomPos.x, atomPos.y, true);
+            });
+
+            surfaceAtoms.forEach(atom => atom.draw());
+            drawChargeIndicators();
+            
+            particles.forEach(p => p.draw());
+
+            drawPotentialGraph();
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        resetBtn.addEventListener('click', initSim);
+
+        // Initialize
+        updateUI();
+        initSim();
+        loop();
+
+    </script>
+</body>
+</html>
